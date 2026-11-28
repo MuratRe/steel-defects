@@ -1,0 +1,1 @@
+"""Detecting steel-defects project"""
