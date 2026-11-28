@@ -1,7 +1,7 @@
 [project]
 name = "steel-defects"
 version = "0.1.0"
-description = "Detecting steel-defects project"
+description = "Steel surface defect detection service"
 readme = "README.md"
 authors = [
     { name = "murrka", email = "44463538+MuratRe@users.noreply.github.com" }
@@ -18,5 +18,43 @@ dev = [
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
-    "ruff>=0.17.6",
+    "ruff>=0.17.6"
 ]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle: базовый стиль PEP 8
+    "F",       # pyflakes: неиспользуемые импорты и переменные, неопределённые имена
+    "I",       # isort: порядок импортов
+    "UP",      # pyupgrade: современный синтаксис для нашей версии Python
+    "B",       # bugbear: типичные баги (изменяемые аргументы по умолчанию и т.п.)
+    "SIM",     # упрощения кода
+    "C4",      # генераторы списков и словарей
+    "PTH",     # pathlib вместо os.path
+    "RET",     # лишние return и else после return
+    "NPY",     # numpy: устаревшие функции
+    "PT",      # стиль тестов pytest
+    "ASYNC",   # блокирующие вызовы внутри async def
+    "FAST",    # правила для FastAPI
+    "RUF",     # собственные правила ruff
+]
+ignore = [
+    "E501",  # длину строк контролирует форматтер
+]
+
+[tool.mypy]
+files = ["src", "tests"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_return_any = true
+strict_equality = true
+
+[[tool.mypy.overrides]]
+module = "steel-defects.*"
+disallow_untyped_defs = true
