@@ -1,0 +1,40 @@
+# python cash & .venv
+__pycache__/
+*.py[code]
+.venv/
+*.egg_info/
+dist/
+build/
+
+# tools cash
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# data & artifacts
+data/
+runs/
+wandb/
+mlruns/
+*.pt
+*.pth
+*.onnx
+*.zip
+
+# notebooks
+.ipynb_checkpoints/
+notebooks/scratch
+
+# os & ide
+.DS_store  
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensons.json
