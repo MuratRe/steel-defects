@@ -56,5 +56,13 @@ warn_return_any = true
 strict_equality = true
 
 [[tool.mypy.overrides]]
-module = "steel-defects.*"
+module = "steel_defects.*"
 disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ['tests']
+addopts = ['-ra', '--strict-markers', '--strict-config']
+markers = [
+    'slow: long tests (model loading, real inference)',
+    'gpu: tests that need CUDA',    
+]
