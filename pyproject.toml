@@ -64,5 +64,5 @@ testpaths = ['tests']
 addopts = ['-ra', '--strict-markers', '--strict-config']
 markers = [
     'slow: long tests (model loading, real inference)',
-    'gpu: tests that need CUDA',    
+    'gpu: tests that need CUDA',
 ]

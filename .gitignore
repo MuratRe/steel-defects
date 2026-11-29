@@ -33,7 +33,7 @@ mlruns/
 notebooks/scratch
 
 # os & ide
-.DS_store  
+.DS_store
 Thumbs.db
 .idea/
 .vscode/*
