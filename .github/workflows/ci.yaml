@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-  pull_requests:
+  pull_request:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -28,6 +28,6 @@ jobs:
 
       - name: Types
         run: uv run mypy
-      
+
       - name: Tests
         run: uv run pytest -m 'not slow and not gpu'
