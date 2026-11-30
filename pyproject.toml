@@ -7,22 +7,22 @@ authors = [
     { name = "murrka", email = "44463538+MuratRe@users.noreply.github.com" }
 ]
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "pillow>=13.0.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
-data = [
-    "matplotlib>=3.11.2",
-    "pillow>=13.0.0",
-]
+data = []
 dev = [
+    "matplotlib>=3.11.2",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
-    "ruff>=0.17.6"
+    "ruff>=0.17.6",
 ]
 
 [tool.ruff]
