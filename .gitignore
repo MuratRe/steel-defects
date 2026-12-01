@@ -19,10 +19,10 @@ htmlcov/
 !.env.example
 
 # data & artifacts
-data/
-runs/
-wandb/
-mlruns/
+/data/
+/runs/
+/wandb/
+/mlruns/
 *.pt
 *.pth
 *.onnx
