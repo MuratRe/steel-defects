@@ -67,5 +67,14 @@ def test_missing_image_fail(fake_coco: Path, tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "bbox", [[10, 10, 90, 90], [0, 0, 50, 50], [10, 10, 90, 10], [20, 10, 10, 90]]
 )
-def test_yolo_to_coco_(bbox) -> None:
-    assert yolo_to_coco_bbox(coco_bbox_to_yolo(bbox, 100, 100), 100, 100) == pytest.approx(bbox)
+def test_round_trip(bbox) -> None:
+    yolo = coco_bbox_to_yolo(bbox, 2048, 1000)
+    assert yolo_to_coco_bbox(yolo, 2048, 1000) == pytest.approx(bbox)
+
+
+def test_yolo_to_coco_full_image() -> None:
+    assert yolo_to_coco_bbox((0.5, 0.5, 1.0, 1.0), 2048, 1000) == pytest.approx((0, 0, 2048, 1000))
+
+
+def test_yolo_to_coco_non_square() -> None:
+    assert yolo_to_coco_bbox((0.5, 0.5, 0.1, 0.5), 1000, 200) == pytest.approx((450, 50, 100, 100))
