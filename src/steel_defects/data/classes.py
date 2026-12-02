@@ -11,4 +11,4 @@ CLASSES: dict[str, tuple[int, str]] = {
     "10_yaozhed": (9, "waist_folding"),
 }
 
-NAMES: list[str] = [CLASSES[key][1] for key in CLASSES]
+NAMES: dict[int, str] = dict(CLASSES.values())
