@@ -3,12 +3,15 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+import yaml
 
+from steel_defects.data.classes import NAMES
 from steel_defects.data.split import (
     BACKGROUND,
     assign_strata,
     read_image_classes,
     stratified_split,
+    write_dataset_yaml,
     write_split_lists,
 )
 
@@ -165,3 +168,14 @@ def test_existing_file_raises(tmp_path: Path) -> None:
     with pytest.raises(FileExistsError, match=re.escape("val.txt")):
         write_split_lists(SPLITS, tmp_path)
     assert not (tmp_path / "train.txt").exists()
+
+
+def test_dataset_yaml(tmp_path: Path) -> None:
+    out = write_dataset_yaml(tmp_path, NAMES)
+    cfg = yaml.safe_load(out.read_text(encoding="utf-8"))
+
+    assert Path(cfg["path"]).is_absolute()
+    assert Path(cfg["path"]) == tmp_path.resolve()
+    assert cfg["train"] == "train.txt"
+    assert cfg["names"][0] == "punching_hole"
+    assert cfg["names"] == NAMES
