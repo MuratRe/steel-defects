@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "pillow>=13.0.0",
+    "pyyaml>=6.0.4",
     "torch>=2.15.0",
     "torchvision>=0.29.2",
     "ultralytics>=8.4.225",
@@ -26,6 +27,7 @@ dev = [
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "scikit-learn>=1.9.1",
 ]
 
 [tool.uv.sources]

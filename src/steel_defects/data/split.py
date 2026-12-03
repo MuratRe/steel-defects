@@ -3,6 +3,7 @@ from collections import Counter
 from collections.abc import Mapping
 from pathlib import Path
 
+import yaml
 from sklearn.model_selection import train_test_split
 
 BACKGROUND = -1
@@ -75,3 +76,27 @@ def write_split_lists(splits: Mapping[str, list[str]], root: Path) -> None:
         lines = [f"./images/{name}" for name in sorted(names)]
         text = "\n".join(lines) + "\n" if lines else ""
         paths[split].write_text(text, encoding="utf-8")
+
+
+def write_dataset_yaml(root: Path, names: Mapping[int, str], filename: str = "gc10.yaml") -> Path:
+    """Write the Ultralytics dataset config to root/filename.
+
+    `path` is absolute: Ultralytics resolves a relative `path` against its own
+    `datasets_dir` setting, not against the yaml location.
+
+    Raises:
+        ValueError: If class ids are not 0..n-1.
+    """
+    if sorted(names) != list(range(len(names))):
+        raise ValueError(f"class ids must be contiguous 0..{len(names) - 1}, got {sorted(names)}")
+
+    config = {
+        "path": str(root.resolve()),
+        "train": "train.txt",
+        "val": "val.txt",
+        "test": "test.txt",
+        "names": dict(sorted(names.items())),
+    }
+    out = root / filename
+    out.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    return out
