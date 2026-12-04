@@ -23,6 +23,7 @@ htmlcov/
 /runs/
 /wandb/
 /mlruns/
+/scratch
 *.pt
 *.pth
 *.onnx
@@ -30,7 +31,7 @@ htmlcov/
 
 # notebooks
 .ipynb_checkpoints/
-notebooks/scratch
+notebooks
 
 # os & ide
 .DS_store
