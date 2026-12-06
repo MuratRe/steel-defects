@@ -1,14 +1,21 @@
+import logging
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
 import numpy as np
 from numpy.typing import NDArray
 
+logger = logging.getLogger(__name__)
+
 
 @dataclass(frozen=True)
 class Detection:
-    """Detected defect. Coordinates in xyxy in pixels of original image"""
+    """Detected defect
+    Coordinates in xyxy in pixels of original image
+    Detection does not know the image size
+    """
 
     class_id: int
     class_name: str
@@ -48,6 +55,12 @@ def validate_image(image: NDArray[np.uint8]) -> None:
 
 
 class Detector(Protocol):
+    """Defect detector.
+
+    Implementations are not required to be thread-safe: callers must not
+    call `predict` on the same instance concurrently.
+    """
+
     def predict(self, image: NDArray[np.uint8]) -> list[Detection]:
         """Detects defects on an image
 
@@ -55,10 +68,57 @@ class Detector(Protocol):
             image: shape (H, W, 3), dtype=uint8, RGB
 
         Returns:
-            Detections with xyxy coordinates in pixels, sorted by confidence in descending order
-            Empty list if defects was not detected
+            Detections with xyxy coordinates in pixels of the original image, sorted by confidence in descending order
+            Empty list if defects were not detected
 
         Raises:
-            ValueError if image format is invalid
+            ValueError: if image format is invalid
         """
         ...
+
+
+def to_detections(
+    xyxy: Sequence[Sequence[float]],
+    confidences: list[float],
+    class_ids: list[float],
+    names: dict[int, str],
+    width: int,
+    height: int,
+) -> list[Detection]:
+    """Convert raw model outputs to detections clipped to the image.
+
+    Boxes that are empty after clipping are dropped.
+
+    Returns:
+        Detections sorted by confidence in descending order.
+
+    Raises:
+        ValueError: If input lengths differ or a class id is not in `names`.
+    """
+    detections: list[Detection] = []
+    dropped = 0
+    for (x1, y1, x2, y2), conf, cls in zip(xyxy, confidences, class_ids, strict=True):
+        if int(cls) not in names:
+            raise ValueError(f"unknown class id {int(cls)}, known ids: {sorted(names)}")
+        x1 = max(0.0, x1)
+        y1 = max(0.0, y1)
+        x2 = min(float(width), x2)
+        y2 = min(float(height), y2)
+        if x2 <= x1 or y2 <= y1:
+            dropped += 1
+            continue
+        detections.append(
+            Detection(
+                class_id=int(cls),
+                class_name=names[int(cls)],
+                confidence=float(conf),
+                x1=x1,
+                y1=y1,
+                x2=x2,
+                y2=y2,
+            )
+        )
+    if dropped:
+        logger.warning("%d degenerate boxes after clipping were dropped", dropped)
+    detections.sort(key=lambda d: d.confidence, reverse=True)
+    return detections
