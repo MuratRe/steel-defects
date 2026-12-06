@@ -1104,6 +1104,7 @@ name = "steel-defects"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "opencv-python" },
     { name = "pillow" },
     { name = "pyyaml" },
     { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
@@ -1126,6 +1127,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "opencv-python", specifier = ">=5.1.0.95" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pyyaml", specifier = ">=6.0.4" },
     { name = "torch", specifier = ">=2.15.0", index = "https://download.pytorch.org/whl/cpu" },
