@@ -2,16 +2,18 @@ import dataclasses
 from pathlib import Path
 from typing import Any
 
+import cv2
 import numpy as np
 import pytest
 from numpy.typing import NDArray
-from PIL import Image
+from ultralytics.utils.patches import imread
 
 from steel_defects.data.classes import NAMES
 from steel_defects.detector.base import Detection, to_detections, validate_image
 from steel_defects.detector.fake_detector import FakeDetector
 from steel_defects.detector.yolo_detector import YoloDetector
 from steel_defects.paths import ROOT
+from steel_defects.preprocess import decode_image
 
 WEIGHTS = ROOT / "models" / "best.pt"
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -206,7 +208,7 @@ def detector() -> YoloDetector:
 
 @pytest.fixture(scope="module")
 def defect_image() -> NDArray[np.uint8]:
-    return np.asarray(Image.open(FIXTURES / "welding_line.jpg").convert("RGB"))
+    return decode_image((FIXTURES / "welding_line.jpg").read_bytes())
 
 
 @pytest.mark.slow
@@ -254,3 +256,40 @@ def test_threshold_is_applied(detector: YoloDetector, defect_image: NDArray[np.u
 
     strict = YoloDetector(WEIGHTS, device="cpu", threshold=(top + 1) / 2)
     assert strict.predict(defect_image) == []
+
+
+def encode_png(rgb: np.ndarray) -> bytes:
+    ok, buf = cv2.imencode(".png", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+    assert ok
+    return buf.tobytes()
+
+
+def test_roundtrip_png() -> None:
+    rgb = np.random.default_rng(0).integers(0, 256, (20, 30, 3), dtype=np.uint8)
+    assert np.array_equal(decode_image(encode_png(rgb)), rgb)
+
+
+def test_channel_order_is_rgb() -> None:
+    red = np.zeros((10, 10, 3), dtype=np.uint8)
+    red[..., 0] = 255
+    assert decode_image(encode_png(red))[0, 0].tolist() == [255, 0, 0]
+
+
+def test_grayscale_expanded() -> None:
+    ok, buf = cv2.imencode(".png", np.full((10, 20), 128, dtype=np.uint8))
+    image = decode_image(buf.tobytes())
+    assert ok
+    assert image.shape == (10, 20, 3)
+    assert image.dtype == np.uint8
+
+
+@pytest.mark.parametrize("data", [b"", b"definitely not an image"])
+def test_invalid_data(data: bytes) -> None:
+    with pytest.raises(ValueError, match="image data"):
+        decode_image(data)
+
+
+def test_train_image_parity() -> None:
+    decoded_image = decode_image((FIXTURES / "welding_line.jpg").read_bytes())
+    ultralytics_decoded = imread(FIXTURES / "welding_line.jpg")
+    assert np.array_equal(decoded_image, np.asarray(ultralytics_decoded, dtype=np.uint8))
