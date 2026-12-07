@@ -1,0 +1,105 @@
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from steel_defects.api.app import create_app
+from steel_defects.api.factory import build_detector
+from steel_defects.api.settings import Settings
+from steel_defects.detector.fake_detector import FakeDetector
+from steel_defects.detector.yolo_detector import YoloDetector
+from steel_defects.paths import ROOT
+
+
+def load() -> Settings:
+    return Settings(_env_file=None)
+
+
+def test_default() -> None:
+    s = load()
+    assert s.weights == ROOT / "models" / "best.pt"
+    assert s.imgsz == 640
+    assert s.conf_threshold == 0.3
+    assert s.detector == "yolo"
+    assert s.device == "cpu"
+    assert s.max_image_bytes == 10 * 1024 * 1024
+
+
+def test_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STEEL_CONF_THRESHOLD", "0.5")
+    monkeypatch.setenv("STEEL_DETECTOR", "fake")
+    monkeypatch.setenv("STEEL_WEIGHTS", "/tmp/other.pt")
+    s = load()
+    assert s.conf_threshold == 0.5
+    assert s.detector == "fake"
+    assert s.weights == Path("/tmp/other.pt")
+
+
+def test_prefix_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CONF_THRESHOLD", "0.9")
+    assert load().conf_threshold == 0.3
+
+
+@pytest.mark.parametrize(
+    ("var", "value", "field"),
+    [
+        ("STEEL_CONF_THRESHOLD", "1.5", "conf_threshold"),
+        ("STEEL_CONF_THRESHOLD", "abc", "conf_threshold"),
+        ("STEEL_DETECTOR", "rfdetr", "detector"),
+        ("STEEL_MAX_IMAGE_BYTES", "0", "max_image_bytes"),
+    ],
+)
+def test_invalid_values_raise(
+    monkeypatch: pytest.MonkeyPatch, var: str, value: str, field: str
+) -> None:
+    monkeypatch.setenv(var, value)
+    with pytest.raises(ValidationError, match=field):
+        load()
+
+
+def test_read_env_file(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text("STEEL_DEVICE=cuda:0\n")
+    assert Settings(_env_file=env_file).device == "cuda:0"
+
+
+def test_env_env_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text("STEEL_DEVICE=cuda:0\n")
+    monkeypatch.setenv("STEEL_DEVICE", "cpu")
+    assert Settings(_env_file=env_file).device == "cpu"
+
+
+def test_build_fake_detector() -> None:
+    s = Settings(detector="fake", _env_file=None)
+    assert isinstance(build_detector(s), FakeDetector)
+
+
+@pytest.mark.slow
+def test_build_yolo_detector() -> None:
+    s = Settings(detector="yolo", _env_file=None)
+    if not s.weights.is_file():
+        pytest.skip(f"weights not found in {s.weights}")
+    assert isinstance(build_detector(s), YoloDetector)
+
+
+def test_yolo_missing_weights_raises(tmp_path: Path) -> None:
+    s = Settings(detector="yolo", weights=tmp_path / "a.pt", _env_file=None)
+    with pytest.raises(FileNotFoundError, match="weights not found"):
+        build_detector(s)
+
+
+def test_health() -> None:
+    app = create_app(Settings(detector="fake", _env_file=None), detector=FakeDetector())
+    with TestClient(app) as client:
+        response = client.get("/health")
+        assert response.status_code == 200
+        assert response.json() == {"status": "ok"}
+
+
+def test_lifespan_uses_detector() -> None:
+    fake = FakeDetector()
+    app = create_app(Settings(detector="fake", _env_file=None), detector=fake)
+    with TestClient(app):
+        assert app.state.detector is fake
