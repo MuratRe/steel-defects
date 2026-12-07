@@ -31,7 +31,6 @@ htmlcov/
 
 # notebooks
 .ipynb_checkpoints/
-notebooks
 
 # os & ide
 .DS_store
