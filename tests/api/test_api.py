@@ -1,21 +1,15 @@
-import os
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from steel_defects.api.app import create_app
 from steel_defects.api.factory import build_detector
 from steel_defects.api.settings import Settings
 from steel_defects.detector.fake_detector import FakeDetector
 from steel_defects.detector.yolo_detector import YoloDetector
 from steel_defects.paths import ROOT
-
-
-@pytest.fixture(autouse=True)
-def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in list(os.environ):
-        if key.startswith("STEEL_"):
-            monkeypatch.delenv(key)
 
 
 def load() -> Settings:
@@ -94,3 +88,18 @@ def test_yolo_missing_weights_raises(tmp_path: Path) -> None:
     s = Settings(detector="yolo", weights=tmp_path / "a.pt", _env_file=None)
     with pytest.raises(FileNotFoundError, match="weights not found"):
         build_detector(s)
+
+
+def test_health() -> None:
+    app = create_app(Settings(detector="fake", _env_file=None), detector=FakeDetector())
+    with TestClient(app) as client:
+        response = client.get("/health")
+        assert response.status_code == 200
+        assert response.json() == {"status": "ok"}
+
+
+def test_lifespan_uses_detector() -> None:
+    fake = FakeDetector()
+    app = create_app(Settings(detector="fake", _env_file=None), detector=fake)
+    with TestClient(app):
+        assert app.state.detector is fake
