@@ -23,7 +23,7 @@ htmlcov/
 /runs/
 /wandb/
 /mlruns/
-/scratch
+scratch/
 *.pt
 *.pth
 *.onnx
