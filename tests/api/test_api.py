@@ -90,12 +90,10 @@ def test_yolo_missing_weights_raises(tmp_path: Path) -> None:
         build_detector(s)
 
 
-def test_health() -> None:
-    app = create_app(Settings(detector="fake", _env_file=None), detector=FakeDetector())
-    with TestClient(app) as client:
-        response = client.get("/health")
-        assert response.status_code == 200
-        assert response.json() == {"status": "ok"}
+def test_health(client) -> None:
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
 
 
 def test_lifespan_uses_detector() -> None:
@@ -103,3 +101,59 @@ def test_lifespan_uses_detector() -> None:
     app = create_app(Settings(detector="fake", _env_file=None), detector=fake)
     with TestClient(app):
         assert app.state.detector is fake
+
+
+def test_happy_way(client: TestClient, fake_detector: FakeDetector, png_bytes: bytes) -> None:
+
+    response = client.post("/predict", files={"file": ("test.png", png_bytes, "image/png")})
+    assert response.status_code == 200
+    assert len(fake_detector.calls) == 1
+    assert response.json()["width"] == 100
+    assert response.json()["height"] == 100
+
+    assert response.json()["detections"] == [
+        {
+            "class_id": 4,
+            "class_name": "b",
+            "confidence": 0.9,
+            "x1": 7.0,
+            "y1": 10.0,
+            "x2": 50.0,
+            "y2": 100.0,
+        },
+        {
+            "class_id": 3,
+            "class_name": "a",
+            "confidence": 0.5,
+            "x1": 5.0,
+            "y1": 20.0,
+            "x2": 50.0,
+            "y2": 100.0,
+        },
+    ]
+
+
+def test_error_400(client: TestClient, fake_detector: FakeDetector) -> None:
+    response = client.post("/predict", files={"file": ("nope.png", b"", "image/png")})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "cannot decode image: empty image data"
+    response2 = client.post("/predict", files={"file": ("nope.png", b"no-data", "image/png")})
+    assert response2.status_code == 400
+    assert response2.json()["detail"] == "cannot decode image: cannot decode image data"
+
+
+def test_error_422(client: TestClient, fake_detector: FakeDetector) -> None:
+    response = client.post("/predict")
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "file"]
+
+
+def test_error_413(fake_detector: FakeDetector) -> None:
+    app = create_app(
+        settings=Settings(detector="fake", max_image_bytes=1000, _env_file=None),
+        detector=FakeDetector(),
+    )
+    big = b"x" * 2000
+    with TestClient(app) as client:
+        response = client.post("/predict", files={"file": ("big_png", big, "image/png")})
+        assert response.status_code == 413
