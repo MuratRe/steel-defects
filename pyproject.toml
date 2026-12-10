@@ -8,12 +8,14 @@ authors = [
 ]
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "asyncpg>=0.32.0",
     "fastapi>=0.165.2",
     "opencv-python>=5.1.0.95",
     "pillow>=13.0.0",
     "pydantic-settings>=2.16.4",
     "python-multipart>=0.0.34",
     "pyyaml>=6.0.4",
+    "sqlalchemy[asyncio]>=2.1.10",
     "torch>=2.15.0",
     "torchvision>=0.29.2",
     "ultralytics>=8.4.225",
