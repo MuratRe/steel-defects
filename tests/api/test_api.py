@@ -18,7 +18,7 @@ def load() -> Settings:
 
 def test_default() -> None:
     s = load()
-    assert s.weights == ROOT / "models" / "best.pt"
+    assert s.weights == ROOT / "models" / "yolo26s-gc10-l1.pt"
     assert s.imgsz == 640
     assert s.conf_threshold == 0.3
     assert s.detector == "yolo"
