@@ -13,7 +13,7 @@ from steel_defects.paths import ROOT
 
 
 def load() -> Settings:
-    return Settings(_env_file=None)
+    return Settings(_env_file=None, POSTGRES_PASSWORD="test")
 
 
 def test_default() -> None:
@@ -61,31 +61,33 @@ def test_invalid_values_raise(
 def test_read_env_file(tmp_path: Path) -> None:
     env_file = tmp_path / ".env"
     env_file.write_text("STEEL_DEVICE=cuda:0\n")
-    assert Settings(_env_file=env_file).device == "cuda:0"
+    assert Settings(_env_file=env_file, POSTGRES_PASSWORD="test").device == "cuda:0"
 
 
 def test_env_env_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     env_file = tmp_path / ".env"
     env_file.write_text("STEEL_DEVICE=cuda:0\n")
     monkeypatch.setenv("STEEL_DEVICE", "cpu")
-    assert Settings(_env_file=env_file).device == "cpu"
+    assert Settings(_env_file=env_file, POSTGRES_PASSWORD="test").device == "cpu"
 
 
 def test_build_fake_detector() -> None:
-    s = Settings(detector="fake", _env_file=None)
+    s = Settings(detector="fake", _env_file=None, POSTGRES_PASSWORD="test")
     assert isinstance(build_detector(s), FakeDetector)
 
 
 @pytest.mark.slow
 def test_build_yolo_detector() -> None:
-    s = Settings(detector="yolo", _env_file=None)
+    s = Settings(detector="yolo", _env_file=None, POSTGRES_PASSWORD="test")
     if not s.weights.is_file():
         pytest.skip(f"weights not found in {s.weights}")
     assert isinstance(build_detector(s), YoloDetector)
 
 
 def test_yolo_missing_weights_raises(tmp_path: Path) -> None:
-    s = Settings(detector="yolo", weights=tmp_path / "a.pt", _env_file=None)
+    s = Settings(
+        detector="yolo", weights=tmp_path / "a.pt", _env_file=None, POSTGRES_PASSWORD="test"
+    )
     with pytest.raises(FileNotFoundError, match="weights not found"):
         build_detector(s)
 
@@ -98,7 +100,9 @@ def test_health(client) -> None:
 
 def test_lifespan_uses_detector() -> None:
     fake = FakeDetector()
-    app = create_app(Settings(detector="fake", _env_file=None), detector=fake)
+    app = create_app(
+        Settings(detector="fake", _env_file=None, POSTGRES_PASSWORD="test"), detector=fake
+    )
     with TestClient(app):
         assert app.state.detector is fake
 
@@ -150,10 +154,29 @@ def test_error_422(client: TestClient, fake_detector: FakeDetector) -> None:
 
 def test_error_413(fake_detector: FakeDetector) -> None:
     app = create_app(
-        settings=Settings(detector="fake", max_image_bytes=1000, _env_file=None),
+        settings=Settings(
+            detector="fake", max_image_bytes=1000, _env_file=None, POSTGRES_PASSWORD="test"
+        ),
         detector=FakeDetector(),
     )
     big = b"x" * 2000
     with TestClient(app) as client:
         response = client.post("/predict", files={"file": ("big_png", big, "image/png")})
         assert response.status_code == 413
+
+
+def test_settings_db_names(db_env, monkeypatch) -> None:
+    monkeypatch.setenv("STEEL_DB_HOST", "db")
+    monkeypatch.setenv("STEEL_DB_PORT", "5432")
+    assert (
+        Settings(_env_file=None).database_url().render_as_string(hide_password=False)
+        == "postgresql+asyncpg://u:p%40ss@db:5432/d"
+    )
+
+
+def test_settings_hidden_password(db_env):
+    settings = Settings(_env_file=None)
+    assert "p@ss" not in repr(settings)
+    assert "p@ss" not in str(settings)
+    assert "p@ss" not in repr(settings.database_url())
+    assert "p%40ss" not in repr(settings)
