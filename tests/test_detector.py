@@ -15,7 +15,7 @@ from steel_defects.detector.yolo_detector import YoloDetector
 from steel_defects.paths import ROOT
 from steel_defects.preprocess import decode_image
 
-WEIGHTS = ROOT / "models" / "best.pt"
+WEIGHTS = ROOT / "models" / "yolo26s-gc10-l1.pt"
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
