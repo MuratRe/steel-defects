@@ -14,7 +14,7 @@ from steel_defects.detector.fake_detector import FakeDetector
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     for key in list(os.environ):
-        if key.startswith("STEEL_"):
+        if key.startswith(("STEEL_", "POSTGRES_")):
             monkeypatch.delenv(key)
 
 
@@ -38,6 +38,16 @@ def fake_detector() -> FakeDetector:
 
 @pytest.fixture
 def client(fake_detector: FakeDetector) -> Iterator[TestClient]:
-    app = create_app(settings=Settings(detector="fake"), detector=fake_detector)
+    app = create_app(
+        settings=Settings(detector="fake", _env_file=None, POSTGRES_PASSWORD="test"),
+        detector=fake_detector,
+    )
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def db_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("POSTGRES_USER", "u")
+    monkeypatch.setenv("POSTGRES_PASSWORD", "p@ss")
+    monkeypatch.setenv("POSTGRES_DB", "d")

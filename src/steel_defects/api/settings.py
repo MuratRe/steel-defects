@@ -1,8 +1,9 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
 
 from steel_defects.paths import ROOT
 
@@ -21,3 +22,18 @@ class Settings(BaseSettings):
     detector: DetectorKind = "yolo"
     imgsz: int = Field(default=640, gt=0)
     device: str = "cpu"
+    db_host: str = "127.0.0.1"
+    db_port: int = Field(default=5433, gt=0)
+    db_user: str = Field(default="steel", validation_alias="POSTGRES_USER")
+    db_password: SecretStr = Field(validation_alias="POSTGRES_PASSWORD")
+    db_name: str = Field(default="steel", validation_alias="POSTGRES_DB")
+
+    def database_url(self) -> URL:
+        return URL.create(
+            "postgresql+asyncpg",
+            username=self.db_user,
+            password=self.db_password.get_secret_value(),
+            host=self.db_host,
+            port=self.db_port,
+            database=self.db_name,
+        )
