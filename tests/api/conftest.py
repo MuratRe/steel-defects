@@ -1,5 +1,6 @@
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from typing import Any
 
 import cv2
 import numpy as np
@@ -20,7 +21,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def png_bytes() -> bytes:
-    array = np.zeros((100, 100, 3), dtype=np.uint8)
+    array = np.zeros((160, 100, 3), dtype=np.uint8)
     ok, buff = cv2.imencode(".png", array)
     assert ok
     return buff.tobytes()
@@ -37,11 +38,25 @@ def fake_detector() -> FakeDetector:
 
 
 @pytest.fixture
-def client(fake_detector: FakeDetector) -> Iterator[TestClient]:
-    app = create_app(
-        settings=Settings(detector="fake", _env_file=None, POSTGRES_PASSWORD="test"),
-        detector=fake_detector,
-    )
+def make_settings(test_settings: Settings) -> Callable[..., Settings]:
+
+    def _make(**overrides: Any) -> Settings:
+        return Settings(
+            _env_file=None,
+            db_host=test_settings.db_host,
+            db_port=test_settings.db_port,
+            POSTGRES_USER=test_settings.db_user,
+            POSTGRES_PASSWORD=test_settings.db_password.get_secret_value(),
+            POSTGRES_DB=test_settings.db_name,
+            **overrides,
+        )
+
+    return _make
+
+
+@pytest.fixture
+def client(clean_db, make_settings, fake_detector: FakeDetector) -> Iterator[TestClient]:
+    app = create_app(make_settings(detector="fake"), detector=fake_detector)
     with TestClient(app) as test_client:
         yield test_client
 
