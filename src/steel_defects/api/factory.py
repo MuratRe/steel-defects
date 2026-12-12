@@ -27,3 +27,5 @@ def model_label(settings: Settings) -> str:
             return f"yolo:{settings.weights.stem}"
         case "fake":
             return "fake"
+        case _:
+            assert_never(settings.detector)

@@ -64,4 +64,4 @@ async def list_inspections(
         .offset(offset)
     )
     result = await session.execute(stmt)
-    return list(result.tuples().all())
+    return list(result.all())
