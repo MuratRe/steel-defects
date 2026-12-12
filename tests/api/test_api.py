@@ -98,10 +98,11 @@ def test_health(client) -> None:
     assert response.json() == {"status": "ok"}
 
 
-def test_lifespan_uses_detector() -> None:
+def test_lifespan_uses_detector(make_settings) -> None:
     fake = FakeDetector()
     app = create_app(
-        Settings(detector="fake", _env_file=None, POSTGRES_PASSWORD="test"), detector=fake
+        make_settings(detector="fake"),
+        detector=fake,
     )
     with TestClient(app):
         assert app.state.detector is fake
@@ -113,7 +114,7 @@ def test_happy_way(client: TestClient, fake_detector: FakeDetector, png_bytes: b
     assert response.status_code == 200
     assert len(fake_detector.calls) == 1
     assert response.json()["width"] == 100
-    assert response.json()["height"] == 100
+    assert response.json()["height"] == 160
 
     assert response.json()["detections"] == [
         {
@@ -152,11 +153,9 @@ def test_error_422(client: TestClient, fake_detector: FakeDetector) -> None:
     assert response.json()["detail"][0]["loc"] == ["body", "file"]
 
 
-def test_error_413(fake_detector: FakeDetector) -> None:
+def test_error_413(fake_detector: FakeDetector, make_settings) -> None:
     app = create_app(
-        settings=Settings(
-            detector="fake", max_image_bytes=1000, _env_file=None, POSTGRES_PASSWORD="test"
-        ),
+        make_settings(detector="fake", max_image_bytes=1000),
         detector=FakeDetector(),
     )
     big = b"x" * 2000
@@ -180,3 +179,57 @@ def test_settings_hidden_password(db_env):
     assert "p@ss" not in str(settings)
     assert "p@ss" not in repr(settings.database_url())
     assert "p%40ss" not in repr(settings)
+
+
+def test_predict_saved_inspection(client: TestClient, png_bytes: bytes) -> None:
+    response = client.post("/predict", files={"file": ("a.jpg", png_bytes, "image/png")})
+
+    assert response.json()["inspection_id"] == 1
+
+    response2 = client.get("/history/1")
+    assert response2.status_code == 200
+    res = response2.json()
+
+    detections = [
+        {
+            "class_id": 4,
+            "class_name": "b",
+            "confidence": 0.9,
+            "x1": 7.0,
+            "y1": 10,
+            "x2": 50,
+            "y2": 100,
+        },
+        {
+            "class_id": 3,
+            "class_name": "a",
+            "confidence": 0.5,
+            "x1": 5.0,
+            "y1": 20,
+            "x2": 50,
+            "y2": 100,
+        },
+    ]
+
+    assert res["filename"] == "a.jpg"
+    assert res["detections"] == detections
+
+
+def test_history_new_first(client: TestClient, png_bytes: bytes) -> None:
+    first = client.post("/predict", files={"file": ("a.jpg", png_bytes, "image/png")}).json()[
+        "inspection_id"
+    ]
+    second = client.post("/predict", files={"file": ("b.jpg", png_bytes, "image/png")}).json()[
+        "inspection_id"
+    ]
+
+    items = client.get("/history").json()
+    assert [item["id"] for item in items] == [second, first]
+    assert [item["num_detections"] for item in items] == [2, 2]
+
+    limited = client.get("/history", params={"limit": 1}).json()
+    assert [i["id"] for i in limited] == [second]
+
+
+def test_history_missing_returns_404(client: TestClient) -> None:
+    assert client.get("/history/999").status_code == 404

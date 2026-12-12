@@ -34,6 +34,7 @@ dev = [
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "ruff>=0.17.6",
     "scikit-learn>=1.9.1",
 ]
@@ -75,6 +76,8 @@ ignore = [
 [tool.mypy]
 files = ["src", "tests"]
 plugins = ["pydantic.mypy"]
+mypy_path = "src"
+explicit_package_bases = true
 ignore_missing_imports = true
 check_untyped_defs = true
 warn_unused_ignores = true

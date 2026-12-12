@@ -7,7 +7,6 @@ from steel_defects.detector.yolo_detector import YoloDetector
 
 
 def build_detector(settings: Settings) -> Detector:
-
     match settings.detector:
         case "yolo":
             return YoloDetector(
@@ -18,5 +17,15 @@ def build_detector(settings: Settings) -> Detector:
             )
         case "fake":
             return FakeDetector()
+        case _:
+            assert_never(settings.detector)
+
+
+def model_label(settings: Settings) -> str:
+    match settings.detector:
+        case "yolo":
+            return f"yolo:{settings.weights.stem}"
+        case "fake":
+            return "fake"
         case _:
             assert_never(settings.detector)
