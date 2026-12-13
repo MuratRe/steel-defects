@@ -50,5 +50,10 @@ jobs:
       - name: Types
         run: uv run mypy
 
+      - name: Migrations
+        env:
+          POSTGRES_DB: steel_test
+        run: uv run alembic upgrade head && uv run alembic check
+
       - name: Tests
         run: uv run pytest -m 'not slow and not gpu'
