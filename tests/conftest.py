@@ -12,8 +12,15 @@ from steel_defects.journal.models import Base
 TEST_DB_NAME = "steel_test"
 
 
+def _check_test_db(url: URL) -> None:
+    if url.database != TEST_DB_NAME:
+        raise RuntimeError(
+            f"refused to modify database {url.database!r}: tests may only use {TEST_DB_NAME!r}"
+        )
+
+
 async def _recreate_schema(url: URL) -> None:
-    assert url.database == TEST_DB_NAME
+    _check_test_db(url)
     engine = create_async_engine(url)
     try:
         async with engine.begin() as conn:
@@ -24,7 +31,7 @@ async def _recreate_schema(url: URL) -> None:
 
 
 async def _truncate(url: URL) -> None:
-    assert url.database == TEST_DB_NAME
+    _check_test_db(url)
     tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
     engine = create_async_engine(url)
     try:

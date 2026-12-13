@@ -36,6 +36,18 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+  ui:
+    build: .
+    image: steel-defects:latest
+    command: ["python", "-m", "steel_defects.ui"]
+    environment:
+      STEEL_API_URL: http://app:8000
+      STEEL_UI_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:7860:7860"
+    depends_on:
+      app:
+        condition: service_healthy
 
 volumes:
   pgdata:

@@ -187,3 +187,32 @@ async def test_list_inspection(session_factory: async_sessionmaker[AsyncSession]
         rows = await list_inspections(session=session, limit=5, offset=0)
 
     assert [(r.id, n) for r, n in rows] == [(inspection_id2, 0), (inspection_id1, 3)]
+
+
+@pytest.mark.asyncio
+async def test_list_limits(session_factory: async_sessionmaker[AsyncSession]) -> None:
+    ids = []
+    for name in ("a.jpg", "b.jpg", "c.jpg"):
+        async with session_factory() as session, session.begin():
+            ids.append(
+                await add_inspection(
+                    session,
+                    filename=name,
+                    width=2048,
+                    height=1000,
+                    inference_ms=65,
+                    conf_threshold=0.6,
+                    model="yolo26s",
+                    imgsz=640,
+                    detections=[],
+                )
+            )
+
+    async with session_factory() as session:
+        page1 = await list_inspections(session, limit=2, offset=0)
+        page2 = await list_inspections(session, limit=2, offset=2)
+        page3 = await list_inspections(session, limit=2, offset=4)
+
+    assert [r.id for r, _ in page1] == [ids[2], ids[1]]
+    assert [r.id for r, _ in page2] == [ids[0]]
+    assert page3 == []
