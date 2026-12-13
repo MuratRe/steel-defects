@@ -16,7 +16,7 @@ from steel_defects.paths import ROOT
 from steel_defects.preprocess import decode_image
 
 WEIGHTS = ROOT / "models" / "yolo26s-gc10-l1.pt"
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 
 THRESHOLD = 0.3
