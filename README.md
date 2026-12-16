@@ -4,8 +4,6 @@ Detection of surface defects on steel sheet images (10 defect classes, [GC10-DET
 
 An operator uploads a photo of a steel sheet and gets the defects found - class, confidence and bounding box - drawn over the image and listed in a table. Every inspection is stored in PostgreSQL and can be browsed later.
 
-![Operator UI: detected defects with boxes, table and summary](docs/images/ui.png)
-
 **Stack:** YOLO26s · FastAPI · PostgreSQL 18 + SQLAlchemy 2 (async) + Alembic · Gradio · Docker Compose · pytest · GitHub Actions
 
 > Coursework report: [docs/report.md](docs/report.md); progress reports: [docs/reports/](docs/reports/).
@@ -102,7 +100,7 @@ All settings come from environment variables or `.env` (see [.env.example](.env.
 | `STEEL_CONF_THRESHOLD` | `0.3` | confidence threshold (max F1 on validation) |
 | `STEEL_IMGSZ` | `640` | inference size, must match training |
 | `STEEL_DEVICE` | `cpu` | `cpu`, `0`, … |
-| `STEEL_MAX_IMAGE_BYTES` | `10485760` | upload limit (larger → 413) |
+| `STEEL_MAX_IMAGE_BYTES` | `10485760` | upload limit (larger -> 413) |
 | `STEEL_DB_HOST` / `STEEL_DB_PORT` | `127.0.0.1` / `5433` | database address (`db` / `5432` inside Compose) |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `steel` / - / `steel` | shared by the database container and the service |
 
@@ -117,7 +115,7 @@ All settings come from environment variables or `.env` (see [.env.example](.env.
 
 ```
 src/steel_defects/
-  data/        COCO → YOLO converter, classes, stratified split
+  data/        COCO -> YOLO converter, classes, stratified split
   detector/    Detection, Detector protocol, YoloDetector, FakeDetector
   preprocess.py  image decoding (same OpenCV as in training)
   api/         settings, detector factory, schemas, FastAPI app
@@ -138,7 +136,3 @@ docs/          data provenance, decisions, reports
 ## License
 
 No license has been chosen for the code yet. The dataset is CC BY 4.0 (attribution above). Ultralytics YOLO is AGPL-3.0.
-
-
----
-<sub>This detector is [never gonna let a defect down](https://www.youtube.com/watch?v=dQw4w9WgXcQ).</sub>
