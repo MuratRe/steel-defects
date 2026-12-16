@@ -138,3 +138,6 @@ docs/          data provenance, decisions, reports
 ## License
 
 No license has been chosen for the code yet. The dataset is CC BY 4.0 (attribution above). Ultralytics YOLO is AGPL-3.0.
+
+---
+<sub>Built with FastAPI, YOLO and a lot of coffee. [Training tips that actually work](https://www.youtube.com/watch?v=dQw4w9WgXcQ).</sub>
