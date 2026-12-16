@@ -4,6 +4,8 @@ Detection of surface defects on steel sheet images (10 defect classes, [GC10-DET
 
 An operator uploads a photo of a steel sheet and gets the defects found - class, confidence and bounding box - drawn over the image and listed in a table. Every inspection is stored in PostgreSQL and can be browsed later.
 
+![Operator UI: detected defects with boxes, table and summary](docs/images/ui.png)
+
 **Stack:** YOLO26s · FastAPI · PostgreSQL 18 + SQLAlchemy 2 (async) + Alembic · Gradio · Docker Compose · pytest · GitHub Actions
 
 > Coursework report: [docs/report.md](docs/report.md); progress reports: [docs/reports/](docs/reports/).
